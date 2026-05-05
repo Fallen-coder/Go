@@ -1,0 +1,44 @@
+{{ define "content" }}
+<h1>Feed</h1>
+<form hx-post="/posts" hx-target="#posts-container" hx-on::after-request="this.reset()">
+    <select name="users_id" required>
+        <option value="">Who are you?</option>
+        {{ range .Users }}<option value="{{ .ID }}">{{ .Name }}</option>{{ end }}
+    </select>
+    <input name="title" placeholder="Title" required style="width: 100%;">
+    <input name="body" placeholder="What's happening?" required style="width: 100%;">
+    <button type="submit">Post</button>
+</form>
+
+<hr>
+
+<div id="posts-container">
+    {{ template "posts-list" .Posts }}
+</div>
+{{ end }}
+
+{{ define "posts-list" }}
+    {{ range . }}
+    <div class="post">
+        <h3>{{ .Title }}</h3>
+        <p>{{ .Body }}</p>
+        <button hx-delete="/posts/{{ .ID }}" hx-target="#posts-container" hx-confirm="Delete post?">Delete</button>
+        
+        <div id="comments-{{ .ID }}">
+            {{ template "comments-list" .ID }}
+        </div>
+
+        <form hx-post="/comments" hx-target="#comments-{{ .ID }}" hx-on::after-request="this.reset()">
+            <input type="hidden" name="posts_id" value="{{ .ID }}">
+            <input name="content" placeholder="Write a comment..." required>
+            <button>Add</button>
+        </form>
+    </div>
+    {{ end }}
+{{ end }}
+
+{{ define "comments-list" }}
+    {{ range getComments . }}
+        <div class="comment">{{ .Content }}</div>
+    {{ end }}
+{{ end }}

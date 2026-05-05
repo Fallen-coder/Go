@@ -1,4 +1,4 @@
-module go-htmx-crud
+module Go
 
 go 1.24.0
 

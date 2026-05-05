@@ -1,0 +1,23 @@
+{{ define "layout" }}
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <title>Go HTMX Community</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; color: #1c1e21; line-height: 1.6; }
+        .container { max-width: 700px; margin: 40px auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        input, select, button { padding: 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 5px; }
+        button { background: #1877f2; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background: #166fe5; }
+        .post { border-bottom: 1px solid #eee; padding: 15px 0; }
+        .comment { font-size: 0.9em; background: #f0f2f5; padding: 8px; border-radius: 12px; margin: 5px 0 5px 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        {{ template "content" . }}
+    </div>
+</body>
+</html>
+{{ end }}
