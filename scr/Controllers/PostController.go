@@ -1,14 +1,12 @@
 package Controllers
 
 import (
-	"Go/Models"
+	"Go/scr/Models"
 	"html/template"
 	"net/http"
 	"strconv"
 )
 
-// Helper to parse templates. 
-// Note: Ensure your folder is 'View' (Capital V) to match 'scr/View'
 func render(w http.ResponseWriter, name string, data interface{}) {
 	tmpl, err := template.New("layout").Funcs(template.FuncMap{
 		"getComments": Models.GetComments,
@@ -37,10 +35,7 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	title := r.FormValue("title")
 	body := r.FormValue("body")
 
-	// Call the new model function
 	Models.CreatePost(uID, title, body)
-
-	// Return the partial list for HTMX
 	render(w, "posts-list", Models.GetPosts())
 }
 
@@ -48,9 +43,20 @@ func AddCommentHandler(w http.ResponseWriter, r *http.Request) {
 	pID, _ := strconv.Atoi(r.FormValue("posts_id"))
 	content := r.FormValue("content")
 
-	// Call the new model function
 	Models.CreateComment(pID, content)
-
-	// Return the partial comment list for HTMX
 	render(w, "comments-list", pID)
+}
+
+func PostActionHandler(w http.ResponseWriter, r *http.Request) {
+    // 1. Get the ID from the URL (e.g., /posts/5)
+    idStr := r.URL.Path[len("/posts/"):]
+
+    // 2. Check if the request is a DELETE method
+    if r.Method == http.MethodDelete {
+        Models.DeletePost(idStr)
+
+        // 3. Re-render the posts-list so the deleted post disappears
+        render(w, "posts-list", Models.GetPosts())
+    }
+
 }

@@ -5,8 +5,8 @@
         <option value="">Who are you?</option>
         {{ range .Users }}<option value="{{ .ID }}">{{ .Name }}</option>{{ end }}
     </select>
-    <input name="title" placeholder="Title" required style="width: 100%;">
-    <input name="body" placeholder="What's happening?" required style="width: 100%;">
+    <input name="title" placeholder="Title" required>
+    <input name="body" placeholder="What's happening?" required>
     <button type="submit">Post</button>
 </form>
 
@@ -22,15 +22,17 @@
     <div class="post">
         <h3>{{ .Title }}</h3>
         <p>{{ .Body }}</p>
-        <button hx-delete="/posts/{{ .ID }}" hx-target="#posts-container" hx-confirm="Delete post?">Delete</button>
-        
+        <button hx-delete="/posts/{{ .ID }}"
+                hx-target="#posts-container"
+                hx-confirm="Are you sure?">Delete</button>
+
         <div id="comments-{{ .ID }}">
             {{ template "comments-list" .ID }}
         </div>
 
         <form hx-post="/comments" hx-target="#comments-{{ .ID }}" hx-on::after-request="this.reset()">
             <input type="hidden" name="posts_id" value="{{ .ID }}">
-            <input name="content" placeholder="Write a comment..." required>
+            <input name="content" placeholder="Add a comment..." required>
             <button>Add</button>
         </form>
     </div>

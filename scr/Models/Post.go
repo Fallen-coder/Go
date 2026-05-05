@@ -2,6 +2,8 @@ package Models
 
 import (
 	"Go/database"
+	"log"
+	"time"
 )
 
 type Post struct {
@@ -11,20 +13,8 @@ type Post struct {
 	Body   string
 }
 
-type User struct {
-	ID   int
-	Name string
-}
-
-type Comment struct {
-	ID      int
-	UserID  int
-	PostsID int
-	Content string
-}
 
 func GetUsers() []User {
-	// Using database.DB (matching your database/db.go package name)
 	rows, err := database.DB.Query("SELECT id, name FROM users")
 	if err != nil {
 		return nil
@@ -69,12 +59,32 @@ func GetComments(postID int) []Comment {
 	return comments
 }
 
-// Added these so the Controller can actually save data
 func CreatePost(userID int, title string, body string) {
-	database.DB.Exec("INSERT INTO posts (users_id, title, body) VALUES (?, ?, ?)", userID, title, body)
+    // Add time.Now() to the arguments
+    _, err := database.DB.Exec(
+        "INSERT INTO posts (users_id, title, body, published_at) VALUES (?, ?, ?, ?)",
+        userID, title, body, time.Now(),
+    )
+    if err != nil {
+        log.Println("CreatePost Error:", err)
+    }
 }
 
 func CreateComment(postID int, content string) {
-	// Hardcoding User 2 for simplicity
-	database.DB.Exec("INSERT INTO comments (users_id, posts_id, content) VALUES (2, ?, ?)", postID, content)
+    // 1. Import "time" at the top of your file if it's not there
+    // 2. Add published_at to the columns and time.Now() to the values
+    _, err := database.DB.Exec(
+        "INSERT INTO comments (users_id, posts_id, content, published_at) VALUES (2, ?, ?, ?)",
+        postID, content, time.Now(),
+    )
+    if err != nil {
+        log.Println("CreateComment DB Error:", err)
+    }
+}
+
+func DeletePost(id string) {
+	_, err := database.DB.Exec("UPDATE posts SET deleted_at = NOW() WHERE id = ?", id)
+	if err != nil {
+		log.Println("Delete Error:", err)
+	}
 }
