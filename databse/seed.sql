@@ -6,7 +6,7 @@ INSERT INTO posts (id, users_id, title, body, published_at, deleted_at) VALUES
 (1, 1, 'First Post', 'This is the first post by John.', '2025-01-03 09:00:00', NULL),
 (2, 2, 'Second Post', 'This is the first post by Jane.', '2025-01-04 10:00:00', NULL);
 
-INSERT INTO comment (id, users_id, posts_id, content, published_at, deleted_at) VALUES
+INSERT INTO comments (id, users_id, posts_id, content, published_at, deleted_at) VALUES
 (1, 2, 1, 'Nice post John!', '2025-01-03 12:00:00', NULL),
 (2, 1, 1, 'Thank you Jane!', '2025-01-03 12:30:00', NULL),
 (3, 1, 2, 'Great post Jane!', '2025-01-04 13:00:00', NULL),
