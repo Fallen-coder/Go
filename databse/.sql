@@ -35,7 +35,7 @@ ENGINE = InnoDB;
 -- -----------------------------------------------------
 DROP TABLE IF EXISTS `Fun_go`.`post` ;
 
-CREATE TABLE IF NOT EXISTS `Fun_go`.`post` (
+CREATE TABLE IF NOT EXISTS `Fun_go`.`posts` (
   `id` INT NOT NULL,
   `users_id` INT NOT NULL,
   `title` VARCHAR(45) NOT NULL,
@@ -55,12 +55,12 @@ ENGINE = InnoDB;
 -- -----------------------------------------------------
 -- Table `Fun_go`.`comment`
 -- -----------------------------------------------------
-DROP TABLE IF EXISTS `Fun_go`.`comment` ;
+DROP TABLE IF EXISTS `Fun_go`.`comments` ;
 
-CREATE TABLE IF NOT EXISTS `Fun_go`.`comment` (
+CREATE TABLE IF NOT EXISTS `Fun_go`.`comments` (
   `id` INT NOT NULL,
   `users_id` INT NOT NULL,
-  `post_id` INT NOT NULL,
+  `posts_id` INT NOT NULL,
   `content` VARCHAR(45) NOT NULL,
   `published_at` DATETIME NOT NULL,
   `Deleted_at` DATETIME NULL,
