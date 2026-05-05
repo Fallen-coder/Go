@@ -9,8 +9,8 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/joho/godotenv"
 	_ "github.com/go-sql-driver/mysql"
+	"github.com/joho/godotenv"
 )
 
 var db *sql.DB
@@ -47,14 +47,10 @@ func initDB() {
 	pass := os.Getenv("DB_PASSWORD")
 	name := os.Getenv("DB_NAME")
 
-	if host == "" {
-		host = "127.0.0.1"
-	}
-	if port == "" {
-		port = "3306"
-	}
+	if host == "" { host = "127.0.0.1" }
+	if port == "" { port = "3306" }
 
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s",
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?parseTime=true",
 		user, pass, host, port, name,
 	)
 
@@ -65,73 +61,73 @@ func initDB() {
 	}
 
 	if err = db.Ping(); err != nil {
-		log.Fatal("DB connection failed:", err)
+		log.Fatal("DB connection failed: ", err)
 	}
 
-	fmt.Println("Connected to MySQL")
+	fmt.Println("Connected to MySQL successfully!")
 }
 
----
-
-# ---------------- REAL DB QUERIES ----------------
+// ---------------- DB QUERIES ----------------
 
 func getUsers() []User {
-	rows, _ := db.Query("SELECT id, name FROM users")
+	rows, err := db.Query("SELECT id, name FROM users")
+	if err != nil {
+		log.Println("Error fetching users:", err)
+		return nil
+	}
 	defer rows.Close()
 
 	var users []User
-
 	for rows.Next() {
 		var u User
 		rows.Scan(&u.ID, &u.Name)
 		users = append(users, u)
 	}
-
 	return users
 }
 
 func getPosts() []Post {
-	rows, _ := db.Query(`
-		SELECT id, users_id, title, body
-		FROM posts
-		WHERE deleted_at IS NULL
-	`)
+	rows, err := db.Query(`
+		SELECT id, users_id, title, body 
+		FROM posts 
+		WHERE deleted_at IS NULL 
+		ORDER BY id DESC`)
+	if err != nil {
+		log.Println("Error fetching posts:", err)
+		return nil
+	}
 	defer rows.Close()
 
 	var posts []Post
-
 	for rows.Next() {
 		var p Post
 		rows.Scan(&p.ID, &p.UserID, &p.Title, &p.Body)
 		posts = append(posts, p)
 	}
-
 	return posts
 }
 
 func getComments(postID int) []Comment {
-	rows, _ := db.Query(`
-		SELECT id, users_id, posts_id, content
-		FROM comments
-		WHERE posts_id = ?
-		AND deleted_at IS NULL
-	`, postID)
+	rows, err := db.Query(`
+		SELECT id, users_id, posts_id, content 
+		FROM comments 
+		WHERE posts_id = ? AND deleted_at IS NULL`, postID)
+	if err != nil {
+		log.Println("Error fetching comments:", err)
+		return nil
+	}
 	defer rows.Close()
 
 	var comments []Comment
-
 	for rows.Next() {
 		var c Comment
 		rows.Scan(&c.ID, &c.UserID, &c.PostsID, &c.Content)
 		comments = append(comments, c)
 	}
-
 	return comments
 }
 
----
-
-# ---------------- TEMPLATE ----------------
+// ---------------- TEMPLATE ----------------
 
 var tmpl = template.Must(template.New("index").Funcs(template.FuncMap{
 	"getComments": getComments,
@@ -141,24 +137,26 @@ var tmpl = template.Must(template.New("index").Funcs(template.FuncMap{
 <head>
 	<script src="https://unpkg.com/htmx.org@1.9.10"></script>
 	<title>Go HTMX DB</title>
+	<style>
+		body { font-family: sans-serif; max-width: 800px; margin: auto; padding: 20px; }
+		.post-card { border: 1px solid #ccc; padding: 15px; margin: 15px 0; border-radius: 8px; }
+		.comment { margin-left: 20px; color: #555; font-size: 0.9em; }
+	</style>
 </head>
 <body>
 
-<h1>Posts</h1>
+<h1>Community Posts</h1>
 
-<form hx-post="/posts" hx-target="#posts" hx-swap="innerHTML">
-
+<form hx-post="/posts" hx-target="#posts" hx-on::after-request="this.reset()">
 	<select name="users_id" required>
 		<option value="">Select User</option>
 		{{ range .Users }}
 			<option value="{{ .ID }}">{{ .Name }}</option>
 		{{ end }}
 	</select>
-
 	<input name="title" placeholder="Title" required>
-	<input name="body" placeholder="Body" required>
-
-	<button>Add Post</button>
+	<input name="body" placeholder="What's on your mind?" required>
+	<button type="submit">Post</button>
 </form>
 
 <hr>
@@ -172,41 +170,40 @@ var tmpl = template.Must(template.New("index").Funcs(template.FuncMap{
 
 {{ define "posts" }}
 	{{ range . }}
-		<div style="border:1px solid #ccc; padding:10px; margin:10px;">
+		<div class="post-card" id="post-{{ .ID }}">
 			<h3>{{ .Title }}</h3>
 			<p>{{ .Body }}</p>
-			<small>User ID: {{ .UserID }}</small>
+			<small>Posted by User #{{ .UserID }}</small>
 
-			<form hx-delete="/posts/{{ .ID }}" hx-target="#posts" hx-swap="innerHTML">
-				<button>Delete</button>
-			</form>
-
+			<button hx-delete="/posts/{{ .ID }}" 
+			        hx-target="#posts" 
+					hx-confirm="Delete this post?">Delete</button>
 			<hr>
 
 			<div id="comments-{{ .ID }}">
-				{{ template "comments" .ID }}
+				{{ template "comments-list" .ID }}
 			</div>
 
-			<form hx-post="/comments" hx-target="#comments-{{ .ID }}" hx-swap="innerHTML">
+			<form hx-post="/comments" hx-target="#comments-{{ .ID }}" hx-on::after-request="this.reset()">
 				<input type="hidden" name="posts_id" value="{{ .ID }}">
-				<input name="content" placeholder="Comment" required>
+				<input name="content" placeholder="Write a comment..." required>
 				<button>Add</button>
 			</form>
 		</div>
 	{{ end }}
 {{ end }}
 
-{{ define "comments" }}
+{{ define "comments-list" }}
 	{{ $postID := . }}
 	{{ range getComments $postID }}
-		<div style="margin-left:20px;">- {{ .Content }}</div>
+		<div class="comment">- {{ .Content }}</div>
+	{{ else }}
+		<div class="comment"><small>No comments yet.</small></div>
 	{{ end }}
 {{ end }}
 `))
 
----
-
-# ---------------- HANDLERS ----------------
+// ---------------- HANDLERS ----------------
 
 func index(w http.ResponseWriter, r *http.Request) {
 	data := struct {
@@ -216,7 +213,6 @@ func index(w http.ResponseWriter, r *http.Request) {
 		Posts: getPosts(),
 		Users: getUsers(),
 	}
-
 	tmpl.Execute(w, data)
 }
 
@@ -225,17 +221,25 @@ func createPost(w http.ResponseWriter, r *http.Request) {
 	title := r.FormValue("title")
 	body := r.FormValue("body")
 
-	db.Exec(`
-		INSERT INTO posts (users_id, title, body, published_at)
-		VALUES (?, ?, ?, NOW())
-	`, userID, title, body)
+	_, err := db.Exec("INSERT INTO posts (users_id, title, body) VALUES (?, ?, ?)", userID, title, body)
+	if err != nil {
+		http.Error(w, "Database error", 500)
+		return
+	}
 
 	tmpl.ExecuteTemplate(w, "posts", getPosts())
 }
 
 func deletePost(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Path[len("/posts/"):]
-	db.Exec("DELETE FROM posts WHERE id = ?", id)
+	// Extracts ID from /posts/123
+	idStr := r.URL.Path[len("/posts/"):]
+	
+	// Use Soft Delete to match your query (WHERE deleted_at IS NULL)
+	_, err := db.Exec("UPDATE posts SET deleted_at = NOW() WHERE id = ?", idStr)
+	if err != nil {
+		http.Error(w, "Delete failed", 500)
+		return
+	}
 
 	tmpl.ExecuteTemplate(w, "posts", getPosts())
 }
@@ -244,21 +248,17 @@ func addComment(w http.ResponseWriter, r *http.Request) {
 	postID, _ := strconv.Atoi(r.FormValue("posts_id"))
 	content := r.FormValue("content")
 
-	db.Exec(`
-		INSERT INTO comments (users_id, posts_id, content, published_at)
-		VALUES (2, ?, ?, NOW())
-	`, postID, content)
-
-	comments := getComments(postID)
-
-	for _, c := range comments {
-		fmt.Fprintf(w, `<div style="margin-left:20px;">- %s</div>`, c.Content)
+	// Hardcoding User 2 for now as requested
+	_, err := db.Exec("INSERT INTO comments (users_id, posts_id, content) VALUES (2, ?, ?)", postID, content)
+	if err != nil {
+		http.Error(w, "Comment failed", 500)
+		return
 	}
+
+	tmpl.ExecuteTemplate(w, "comments-list", postID)
 }
 
----
-
-# ---------------- MAIN ----------------
+// ---------------- MAIN ----------------
 
 func main() {
 	initDB()
@@ -269,5 +269,5 @@ func main() {
 	http.HandleFunc("/comments", addComment)
 
 	fmt.Println("Server running at http://localhost:8080")
-	http.ListenAndServe(":8080", nil)
+	log.Fatal(http.ListenAndServe(":8080", nil))
 }
