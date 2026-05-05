@@ -1,0 +1,22 @@
+# Environment variables
+.env
+
+# Binary output
+bin/
+dist/
+build/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Go test/cache
+*.test
+*.out
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log
