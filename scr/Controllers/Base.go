@@ -19,6 +19,11 @@ func render(w http.ResponseWriter, name string, data interface{}) {
 	tmpl.ExecuteTemplate(w, name, data)
 }
 
+func renderLogin(w http.ResponseWriter, filename string, data interface{}) {
+	tmpl, _ := template.ParseFiles("scr/View/layout.html", filename)
+	tmpl.ExecuteTemplate(w, "layout", data)
+}
+
 func getSessionID(r *http.Request) int {
 	c, err := r.Cookie("session_id")
 	if err != nil {

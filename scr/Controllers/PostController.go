@@ -6,22 +6,19 @@ import (
 )
 
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
-    uID := getSessionID(r)
-
-    // If NOT logged in, redirect to login page
-    if uID == 0 {
-        http.Redirect(w, r, "/login", http.StatusSeeOther)
-        return
-    }
-
-    data := struct {
-        Posts []Models.Post
-        User  Models.User
-    }{
-        Posts: Models.GetPosts(),
-        User:  Models.GetUserByID(uID),
-    }
-    render(w, "layout", data) // This uses index.html for the feed
+	uID := getSessionID(r)
+	if uID == 0 {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	data := struct {
+		Posts []Models.Post
+		User  Models.User
+	}{
+		Posts: Models.GetPosts(),
+		User:  Models.GetUserByID(uID),
+	}
+	render(w, "layout", data)
 }
 
 func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
@@ -29,13 +26,29 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	if uID > 0 {
 		Models.CreatePost(uID, r.FormValue("title"), r.FormValue("body"))
 	}
-	render(w, "posts-list", Models.GetPosts())
+	// Return updated list to HTMX
+	data := struct {
+		Posts []Models.Post
+		User  Models.User
+	}{
+		Posts: Models.GetPosts(),
+		User:  Models.GetUserByID(uID),
+	}
+	render(w, "posts-list", data)
 }
 
 func PostActionHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.URL.Path[len("/posts/"):]
-	if r.Method == "DELETE" {
-		Models.DeletePost(id)
-		render(w, "posts-list", Models.GetPosts())
+	uID := getSessionID(r)
+	if r.Method == "DELETE" && uID > 0 {
+		Models.DeletePostSecure(id, uID)
+		data := struct {
+			Posts []Models.Post
+			User  Models.User
+		}{
+			Posts: Models.GetPosts(),
+			User:  Models.GetUserByID(uID),
+		}
+		render(w, "posts-list", data)
 	}
 }

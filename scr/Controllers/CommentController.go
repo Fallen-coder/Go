@@ -7,8 +7,8 @@ import (
 )
 
 func AddCommentHandler(w http.ResponseWriter, r *http.Request) {
-	pID, _ := strconv.Atoi(r.FormValue("posts_id"))
 	uID := getSessionID(r)
+	pID, _ := strconv.Atoi(r.FormValue("posts_id"))
 	if uID > 0 {
 		Models.CreateComment(pID, uID, r.FormValue("content"))
 	}

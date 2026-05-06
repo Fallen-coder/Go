@@ -1,0 +1,12 @@
+{{ define "content" }}
+<div class="auth-container">
+    <h1>Create Account</h1>
+    <form hx-post="/register" hx-target="body">
+        <input type="text" name="name" placeholder="Full Name" required>
+        <input type="email" name="email" placeholder="Email Address" required>
+        <input type="password" name="password" placeholder="Create Password" required>
+        <button type="submit">Register</button>
+    </form>
+    <p>Already have an account? <a href="/login">Login here</a></p>
+</div>
+{{ end }}

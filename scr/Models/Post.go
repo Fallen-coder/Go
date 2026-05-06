@@ -28,6 +28,6 @@ func CreatePost(userID int, title, body string) {
 	database.DB.Exec("INSERT INTO posts (users_id, title, body, published_at) VALUES (?, ?, ?, ?)", userID, title, body, time.Now())
 }
 
-func DeletePost(id string) {
-	database.DB.Exec("UPDATE posts SET deleted_at = NOW() WHERE id = ?", id)
+func DeletePostSecure(postID string, userID int) {
+	database.DB.Exec("UPDATE posts SET deleted_at = NOW() WHERE id = ? AND users_id = ?", postID, userID)
 }
