@@ -1,39 +1,42 @@
 {{ define "content" }}
-<h1>Feed</h1>
-<form hx-post="/posts" hx-target="#posts-container" hx-on::after-request="this.reset()">
-    <select name="users_id" required>
-        <option value="">Who are you?</option>
-        {{ range .Users }}<option value="{{ .ID }}">{{ .Name }}</option>{{ end }}
-    </select>
-    <input name="title" placeholder="Title" required>
-    <input name="body" placeholder="What's happening?" required>
-    <button type="submit">Post</button>
-</form>
+    {{ if .User.ID }}
+        <div style="display:flex; justify-content: space-between">
+            <h1>Welcome {{ .User.Name }}</h1>
+            <button hx-post="/logout">Logout</button>
+        </div>
 
-<hr>
+        <form hx-post="/posts" hx-target="#posts-container" hx-on::after-request="this.reset()">
+            <input name="title" placeholder="Title" required><br>
+            <textarea name="body" placeholder="Content" required></textarea><br>
+            <button type="submit">Post</button>
+        </form>
 
-<div id="posts-container">
-    {{ template "posts-list" .Posts }}
-</div>
+        <div id="posts-container">
+            {{ template "posts-list" .Posts }}
+        </div>
+    {{ else }}
+        <h1>Login</h1>
+        <form hx-post="/login">
+            <input name="email" type="email" placeholder="Email" required><br>
+            <input name="password" type="password" placeholder="Password" required><br>
+            <button type="submit">Login</button>
+        </form>
+    {{ end }}
 {{ end }}
 
 {{ define "posts-list" }}
     {{ range . }}
-    <div class="post">
+    <div class="post" style="border:1px solid #ccc; margin:10px; padding:10px;">
         <h3>{{ .Title }}</h3>
         <p>{{ .Body }}</p>
-        <button hx-delete="/posts/{{ .ID }}"
-                hx-target="#posts-container"
-                hx-confirm="Are you sure?">Delete</button>
+        <button hx-delete="/posts/{{ .ID }}" hx-target="#posts-container">Delete</button>
 
-        <div id="comments-{{ .ID }}">
-            {{ template "comments-list" .ID }}
-        </div>
+        <div id="comm-{{ .ID }}">{{ template "comments-list" .ID }}</div>
 
-        <form hx-post="/comments" hx-target="#comments-{{ .ID }}" hx-on::after-request="this.reset()">
+        <form hx-post="/comments" hx-target="#comm-{{ .ID }}" hx-on::after-request="this.reset()">
             <input type="hidden" name="posts_id" value="{{ .ID }}">
-            <input name="content" placeholder="Add a comment..." required>
-            <button>Add</button>
+            <input name="content" placeholder="Comment..." required>
+            <button>Send</button>
         </form>
     </div>
     {{ end }}
@@ -41,6 +44,6 @@
 
 {{ define "comments-list" }}
     {{ range getComments . }}
-        <div class="comment">{{ .Content }}</div>
+        <p style="margin-left:20px; font-size:0.8em;">- {{ .Content }}</p>
     {{ end }}
 {{ end }}
