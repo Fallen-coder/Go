@@ -2,7 +2,6 @@ package Models
 
 import (
 	"Go/database"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type User struct {
@@ -18,8 +17,20 @@ func GetUserByEmail(email string) (User, error) {
 	return u, err
 }
 
-func CreateUser(name, email, password string) error {
-	hashed, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	_, err := database.DB.Exec("INSERT INTO users (name, email, password) VALUES (?, ?, ?)", name, email, string(hashed))
-	return err
+func GetUserByID(id int) User {
+	var u User
+	database.DB.QueryRow("SELECT id, name, email FROM users WHERE id = ?", id).Scan(&u.ID, &u.Name, &u.Email)
+	return u
+}
+
+func GetAllUsers() []User {
+	rows, _ := database.DB.Query("SELECT id, name FROM users")
+	defer rows.Close()
+	var users []User
+	for rows.Next() {
+		var u User
+		rows.Scan(&u.ID, &u.Name)
+		users = append(users, u)
+	}
+	return users
 }
